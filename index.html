@@ -127,8 +127,8 @@
   nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(14,14,16,.97);
     border-top:1px solid var(--line);
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-  nav .in{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
-  nav button{background:none;border:0;color:var(--mut);font-size:12px;font-weight:800;
+  nav .in{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+  nav button{background:none;border:0;color:var(--mut);font-size:11px;font-weight:800;
     padding:10px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px}
   nav button .ic{font-size:20px;line-height:1}
   nav button.on{color:#fff}
@@ -150,6 +150,22 @@
   footer{text-align:center;color:var(--mut);font-size:12px;padding:26px 14px 6px;line-height:1.8}
   .bk{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
   .bk .btn{font-size:13px;padding:9px 14px}
+  .client{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+  .client .t{font-weight:800;font-size:16px}
+  .client .meta{color:var(--mut);font-size:13px;line-height:1.65;margin-top:2px;word-break:break-word}
+  .client .meta b{color:var(--txt)}
+  .st-procurando{background:rgba(245,179,1,.15);color:#fbbf24}
+  .st-comprou{background:rgba(34,197,94,.15);color:#4ade80}
+  .st-desistiu{background:rgba(167,167,176,.15);color:#c9c9d1}
+  .matchbox{background:#0e1a10;border:1px solid #1d4023;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px;line-height:1.6}
+  .matchbox b{color:#4ade80}
+  .interest-alert{background:#0e1a10;border:1px solid #1d4023;border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .interest-alert h3{margin:0 0 4px;font-size:15px}
+  .interest-alert .ds{color:#a9c9ae;font-size:12.5px;line-height:1.5;margin-bottom:10px}
+  .interest-row{padding:10px 0;border-top:1px solid #1d4023;font-size:14px;line-height:1.55}
+  .interest-row:first-of-type{border-top:0}
+  .purchases{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:16px;font-size:13.5px;line-height:1.7}
+  .purchases h4{margin:0 0 6px;font-size:14px}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0a0a0a"></head>
@@ -178,6 +194,7 @@
     <div class="monthtotal" id="monthTotal"></div>
     <div class="loja-strip" id="lojaBox"></div>
     <div class="comm" id="commBox"></div>
+    <div id="interestBox"></div>
     <div class="card">
       <h2 style="font-size:16px">Últimos 6 meses</h2>
       <p class="sub" style="margin-bottom:0">Total vendido por mês, somando os dois.</p>
@@ -203,6 +220,21 @@
     </div>
     <div class="grid" id="stockGrid"></div>
     <button class="btn big" id="addCar">＋ Cadastrar veículo</button>
+  </section>
+
+  <section id="tab-clientes">
+    <h2>Clientes</h2>
+    <p class="sub" id="clientCount"></p>
+    <div class="note">👥 Cadastre quem <b>já comprou</b> e quem veio procurando um carro que ainda não temos. Quando entrar no estoque um carro compatível com o interesse, ele aparece destacado aqui e no Painel.</div>
+    <input class="search" id="cq" type="search" placeholder="🔎 Buscar nome, telefone, cidade, interesse…" autocomplete="off">
+    <div class="chips" id="clientFilters">
+      <button class="chip on" data-f="todos">Todos</button>
+      <button class="chip" data-f="procurando">🔎 Procurando</button>
+      <button class="chip" data-f="comprou">✅ Já comprou</button>
+      <button class="chip" data-f="desistiu">Desistiu</button>
+    </div>
+    <div id="clientList"></div>
+    <button class="btn red big" id="addClient">＋ Cadastrar cliente</button>
   </section>
 
   <section id="tab-vender">
@@ -243,8 +275,15 @@
       </select>
       <label>Troca recebida (se houver)</label>
       <input class="inp" id="sTrade" placeholder="Ex.: Onix 2017 — R$ 45.000" autocomplete="off">
-      <label>Cliente</label>
-      <input class="inp" id="sClient" placeholder="Nome do cliente" autocomplete="off">
+      <label>Cliente (quem comprou)</label>
+      <select class="inp" id="sClientSelect"></select>
+      <div id="quickClient" style="display:none">
+        <label>Nome do novo cliente</label>
+        <input class="inp" id="sClientName" placeholder="Nome completo" autocomplete="off">
+        <label>Telefone / WhatsApp</label>
+        <input class="inp" id="sClientPhone" inputmode="tel" placeholder="(51) 99999-9999" autocomplete="off">
+        <p class="hint">Ele fica cadastrado na aba Clientes, vinculado a esta venda. Cidade e e-mail dá para completar depois.</p>
+      </div>
       <div class="preview" id="sPreview"></div>
       <button class="btn red big" id="sSave">Salvar venda</button>
       <button class="btn big" id="sCancelEdit" style="display:none">Cancelar edição</button>
@@ -272,6 +311,7 @@
 <nav><div class="in">
   <button data-tab="painel" class="on"><span class="ic">📊</span>Painel</button>
   <button data-tab="estoque"><span class="ic">🚗</span>Estoque</button>
+  <button data-tab="clientes"><span class="ic">👥</span>Clientes</button>
   <button data-tab="vender"><span class="ic">💰</span>Vender</button>
   <button data-tab="historico"><span class="ic">🧾</span>Histórico</button>
 </div></nav>
@@ -300,6 +340,38 @@
   </div>
   <div class="acts" id="cDeleteWrap" style="display:none">
     <button class="danger" id="cDelete" style="flex:1">Remover veículo</button>
+  </div>
+</div></div>
+
+<div class="overlay" id="clientOverlay"><div class="sheet">
+  <h3 id="clientTitle">Cliente</h3>
+  <p class="sub" id="clientCreated" style="margin-bottom:0"></p>
+  <label>Nome</label>
+  <input class="inp" id="clName" placeholder="Nome completo" autocomplete="off">
+  <label>Telefone / WhatsApp</label>
+  <input class="inp" id="clPhone" inputmode="tel" placeholder="(51) 99999-9999" autocomplete="off">
+  <label>Cidade</label>
+  <input class="inp" id="clCity" placeholder="Ex.: Sapiranga" autocomplete="off">
+  <label>E-mail</label>
+  <input class="inp" id="clEmail" inputmode="email" placeholder="cliente@email.com" autocomplete="off">
+  <label>Carro de interesse</label>
+  <input class="inp" id="clInterest" placeholder="Ex.: Corolla 2020 automático" autocomplete="off">
+  <p class="hint">Se o cliente veio procurando um carro que não temos, anote aqui. Quando um compatível entrar no estoque, o app destaca.</p>
+  <label>Situação</label>
+  <div class="seg three" id="clStatus">
+    <button type="button" data-v="procurando" class="on">🔎 Procurando</button>
+    <button type="button" data-v="comprou">✅ Já comprou</button>
+    <button type="button" data-v="desistiu">Desistiu</button>
+  </div>
+  <label>Observações</label>
+  <textarea class="inp" id="clNotes" rows="3" placeholder="Ex.: quer automático, tem troca, prefere contato à tarde…"></textarea>
+  <div id="clPurchases"></div>
+  <div class="acts">
+    <button class="btn grow" id="clCancel">Cancelar</button>
+    <button class="btn red grow" id="clSave">Salvar</button>
+  </div>
+  <div class="acts" id="clDeleteWrap" style="display:none">
+    <button class="danger" id="clDelete" style="flex:1">Excluir cliente</button>
   </div>
 </div></div>
 
@@ -348,6 +420,45 @@ var SEED = [
 ];
 
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+/* Máscara de telefone: (51) 99456-5454 (celular) / (51) 3559-1661 (fixo).
+   O DDD já ganha os parênteses assim que é digitado. */
+function formatPhone(v){
+  var d = String(v||"").replace(/\D/g,"").slice(0,11);
+  if(!d) return "";
+  if(d.length<=2) return "("+d;
+  var ddd = "("+d.slice(0,2)+") ", rest = d.slice(2);
+  if(rest.length<=4) return ddd+rest;
+  if(d.length===11) return ddd+rest.slice(0,5)+"-"+rest.slice(5);
+  return ddd+rest.slice(0,4)+"-"+rest.slice(4);
+}
+function phoneMaskWire(id){
+  document.getElementById(id).addEventListener("input",function(){
+    this.value = formatPhone(this.value);
+  });
+}
+function normText(t){
+  return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
+var INTEREST_STOP = ["de","da","do","com","sem","ano","um","uma","carro","automatico","automatica","manual","flex","gasolina","diesel","completo","completa","novo","nova","usado","usada"];
+var BRANDS = ["honda","toyota","hyundai","chevrolet","volkswagen","ford","renault","nissan","mitsubishi","kia","fiat","jeep","peugeot","citroen","bmw","mercedes","audi","chery","byd","gwm","ram","land","rover","volvo","subaru","suzuki","mini","porsche","gm","vw"];
+/* Um veículo combina com o interesse se casar alguma palavra distintiva
+   (modelo/versão) — só a marca não basta. Sem acento, sem caixa. */
+function vehicleMatchesInterest(vehicle, interest){
+  var words = normText(interest).split(/[^a-z0-9]+/).filter(function(w){
+    return w.length>=3 && INTEREST_STOP.indexOf(w)===-1 && !/^\d+$/.test(w);
+  });
+  if(!words.length) return false;
+  var vTokens = normText(vehicle.title+" "+vehicle.year).split(/[^a-z0-9]+/);
+  var matched = words.filter(function(w){ return vTokens.indexOf(w)>-1; });
+  if(!matched.length) return false;
+  return matched.some(function(w){ return BRANDS.indexOf(w)===-1; }) || matched.length===words.length;
+}
+function clientMatches(client, vehicles){
+  if(!client || client.status!=="procurando" || !String(client.interest||"").trim()) return [];
+  return vehicles.filter(function(v){
+    return v.status==="disponivel" && vehicleMatchesInterest(v, client.interest);
+  });
+}
 /* Blindagem: dados vindos de backup importado são validados campo a campo.
    Status fora da lista vira "disponivel", IDs são regenerados (com remapeamento
    nas vendas) e só links http/https são aceitos. */
@@ -363,6 +474,18 @@ function sanitizeDb(d){
       km:Number(v.km)||0, price:Number(v.price)||0, url:url,
       status:["disponivel","reservado","vendido"].indexOf(v.status)>-1 ? v.status : "disponivel"};
   });
+  var clientIdMap = {};
+  var clients = (Array.isArray(d.clients)?d.clients:[]).map(function(c){
+    c = c || {};
+    var cid = uid();
+    if(c.id) clientIdMap[String(c.id)] = cid;
+    return {id:cid, name:String(c.name||"Cliente"),
+      phone:formatPhone(c.phone||""), city:String(c.city||""),
+      email:String(c.email||""), interest:String(c.interest||""),
+      notes:String(c.notes||""),
+      status:["procurando","comprou","desistiu"].indexOf(c.status)>-1 ? c.status : "procurando",
+      created:/^\d{4}-\d{2}-\d{2}$/.test(c.created) ? c.created : ""};
+  });
   var sales = (Array.isArray(d.sales)?d.sales:[]).map(function(s){
     s = s || {};
     return {id:uid(),
@@ -373,9 +496,10 @@ function sanitizeDb(d){
       value:Number(s.value)||0,
       type:["loja","cliente20","cliente40"].indexOf(s.type)>-1 ? s.type : "loja",
       profit:Number(s.profit)||0,
-      pay:String(s.pay||""), trade:String(s.trade||""), client:String(s.client||"")};
+      pay:String(s.pay||""), trade:String(s.trade||""), client:String(s.client||""),
+      clientId:(s.clientId && clientIdMap[String(s.clientId)]) || null};
   });
-  return {vehicles:vehicles, sales:sales};
+  return {vehicles:vehicles, sales:sales, clients:clients};
 }
 function load(){
   try{
@@ -387,7 +511,8 @@ function load(){
     vehicles: SEED.map(function(s){
       return {id:uid(), title:s[0], year:s[1], km:s[2], price:s[3], url:s[4], status:"disponivel"};
     }),
-    sales: []
+    sales: [],
+    clients: []
   };
 }
 var db = load();
@@ -433,11 +558,12 @@ function toast(msg){
 var now = new Date();
 var viewY = now.getFullYear(), viewM = now.getMonth();
 var stockFilter = "todos";
-var editingSaleId = null, editingCarId = null;
-var saleSeller = "Jeison", saleType = "loja", carStatus = "disponivel";
+var editingSaleId = null, editingCarId = null, editingClientId = null;
+var saleSeller = "Jeison", saleType = "loja", carStatus = "disponivel", clientStatus = "procurando";
+var clientFilter = "todos";
 
 function showTab(name){
-  ["painel","estoque","vender","historico"].forEach(function(n){
+  ["painel","estoque","clientes","vender","historico"].forEach(function(n){
     $("tab-"+n).classList.toggle("on", n===name);
   });
   document.querySelectorAll("nav button").forEach(function(b){
@@ -486,6 +612,9 @@ segWire("sType",function(v){
   updatePreview();
 });
 segWire("cStatus",function(v){ carStatus=v; });
+segWire("clStatus",function(v){ clientStatus=v; });
+phoneMaskWire("clPhone");
+phoneMaskWire("sClientPhone");
 
 function monthSales(y,m){
   var k = monthKey(y,m);
@@ -651,7 +780,13 @@ $("cSave").addEventListener("click",function(){
     toast("Veículo atualizado ✓");
   }else{
     data.id = uid(); db.vehicles.unshift(data);
-    toast("Veículo cadastrado ✓");
+    var waiting = db.clients.filter(function(c){
+      return c.status==="procurando" && c.interest &&
+        vehicleMatchesInterest(data, c.interest);
+    });
+    toast(waiting.length
+      ? "🎯 "+waiting.length+(waiting.length===1?" cliente procurando":" clientes procurando")+" carro assim — veja no Painel!"
+      : "Veículo cadastrado ✓");
   }
   save(); closeCar(); renderAll();
 });
@@ -663,6 +798,199 @@ $("cDelete").addEventListener("click",function(){
     save(); closeCar(); renderAll(); toast("Veículo removido");
   });
 });
+
+var CL_LABEL = {procurando:"🔎 Procurando", comprou:"✅ Já comprou", desistiu:"Desistiu"};
+function clientById(id){
+  return db.clients.filter(function(c){return c.id===id;})[0] || null;
+}
+function clientPurchases(id){
+  return db.sales.filter(function(x){return x.clientId===id;})
+    .sort(function(a,b){return String(b.date).localeCompare(String(a.date));});
+}
+function renderInterest(){
+  var rows = [];
+  db.clients.forEach(function(c){
+    clientMatches(c, db.vehicles).forEach(function(v){ rows.push({c:c, v:v}); });
+  });
+  if(!rows.length){ $("interestBox").innerHTML=""; return; }
+  $("interestBox").innerHTML =
+    '<div class="interest-alert"><h3>🎯 Clientes interessados</h3>' +
+    '<div class="ds">Entrou no estoque carro compatível com o interesse destes clientes — vale entrar em contato.</div>' +
+    rows.map(function(r){
+      return '<div class="interest-row"><b>'+esc(r.c.name)+'</b>' +
+        (r.c.phone ? ' · '+esc(r.c.phone) : '') +
+        (r.c.city ? ' · '+esc(r.c.city) : '') +
+        '<br>Procurando: '+esc(r.c.interest) +
+        '<br>✅ No estoque: <b>'+esc(r.v.title)+' '+esc(r.v.year)+'</b> · '+brl(r.v.price)+'</div>';
+    }).join("") + '</div>';
+}
+function renderClients(){
+  var q = normText($("cq").value.trim());
+  var qDigits = q.replace(/\D/g,"");
+  var counts = {procurando:0, comprou:0, desistiu:0};
+  db.clients.forEach(function(c){
+    var bought = c.status==="comprou" || clientPurchases(c.id).length>0;
+    if(bought) counts.comprou++;
+    else if(c.status==="desistiu") counts.desistiu++;
+    else counts.procurando++;
+  });
+  $("clientCount").textContent = db.clients.length
+    ? db.clients.length+(db.clients.length===1?" cliente cadastrado":" clientes cadastrados")+
+      " · "+counts.procurando+" procurando · "+counts.comprou+" já compraram"
+    : "Nenhum cliente cadastrado ainda.";
+  var list = db.clients.filter(function(c){
+    var bought = c.status==="comprou" || clientPurchases(c.id).length>0;
+    if(clientFilter==="comprou" && !bought) return false;
+    if(clientFilter==="procurando" && (bought || c.status!=="procurando")) return false;
+    if(clientFilter==="desistiu" && (bought || c.status!=="desistiu")) return false;
+    if(q){
+      var hay = normText(c.name+" "+c.city+" "+c.email+" "+c.interest+" "+c.notes);
+      var phoneDigits = String(c.phone||"").replace(/\D/g,"");
+      if(hay.indexOf(q)===-1 && !(qDigits && phoneDigits.indexOf(qDigits)>-1)) return false;
+    }
+    return true;
+  }).sort(function(a,b){
+    var am = clientMatches(a,db.vehicles).length?0:1;
+    var bm = clientMatches(b,db.vehicles).length?0:1;
+    return am-bm || a.name.localeCompare(b.name);
+  });
+  if(!list.length){
+    $("clientList").innerHTML = '<div class="empty">'+(db.clients.length
+      ? 'Nenhum cliente aqui.<br>Busque outro nome ou troque o filtro.'
+      : 'Cadastre quem já comprou e quem veio procurando um carro.<br>Toque em <b>Cadastrar cliente</b> aqui embaixo. 👥')+'</div>';
+    return;
+  }
+  $("clientList").innerHTML = list.map(function(c){
+    var buys = clientPurchases(c.id);
+    var matches = clientMatches(c, db.vehicles);
+    var status = (c.status!=="comprou" && buys.length) ? "comprou" : c.status;
+    return '<div class="client">' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">' +
+        '<div class="t">'+esc(c.name)+'</div>' +
+        '<span class="st st-'+status+'">'+CL_LABEL[status]+'</span></div>' +
+      '<div class="meta">' +
+        (c.phone ? '📞 <b>'+esc(c.phone)+'</b>' : '') +
+        (c.city ? (c.phone?' · ':'')+'📍 '+esc(c.city) : '') +
+        (c.email ? '<br>✉️ '+esc(c.email) : '') +
+        (c.interest ? '<br>🚗 Interesse: <b>'+esc(c.interest)+'</b>' : '') +
+        (c.notes ? '<br>📝 '+esc(c.notes) : '') +
+        (buys.length ? '<br>🧾 Comprou: '+buys.map(function(x){
+            return '<b>'+esc(x.vehicle)+'</b> ('+fmtDate(x.date)+' · '+brl(x.value)+')';
+          }).join(' · ') : '') +
+        (c.created ? '<br><span style="font-size:12px">Cadastrado em '+fmtDate(c.created)+'</span>' : '') +
+      '</div>' +
+      (matches.length ? '<div class="matchbox">🎯 <b>Tem no estoque:</b> '+
+        matches.map(function(v){return esc(v.title)+' '+esc(v.year)+' · '+brl(v.price);}).join('<br>')+
+        '<br>Vale entrar em contato!</div>' : '') +
+      '<div style="display:flex;gap:8px;margin-top:10px">' +
+        '<button class="btn grow" data-eclient="'+esc(c.id)+'">Editar / ficha</button>' +
+        '<button class="btn red grow" data-sellclient="'+esc(c.id)+'">Registrar venda</button>' +
+      '</div></div>';
+  }).join("");
+  $("clientList").querySelectorAll("[data-eclient]").forEach(function(b){
+    b.addEventListener("click",function(){ openClient(b.dataset.eclient); });
+  });
+  $("clientList").querySelectorAll("[data-sellclient]").forEach(function(b){
+    b.addEventListener("click",function(){
+      resetSaleForm();
+      $("sClientSelect").value = b.dataset.sellclient;
+      syncQuickClient();
+      showTab("vender");
+    });
+  });
+}
+$("cq").addEventListener("input",renderClients);
+$("clientFilters").querySelectorAll(".chip").forEach(function(ch){
+  ch.addEventListener("click",function(){
+    $("clientFilters").querySelectorAll(".chip").forEach(function(x){x.classList.remove("on");});
+    ch.classList.add("on"); clientFilter=ch.dataset.f; renderClients();
+  });
+});
+function openClient(id){
+  editingClientId = id || null;
+  var c = id ? clientById(id) : null;
+  $("clientTitle").textContent = c ? "Ficha do cliente" : "Cadastrar cliente";
+  $("clientCreated").textContent = c && c.created ? "Cadastrado em "+fmtDate(c.created) : "";
+  $("clName").value = c ? c.name : "";
+  $("clPhone").value = c ? formatPhone(c.phone) : "";
+  $("clCity").value = c ? c.city : "";
+  $("clEmail").value = c ? c.email : "";
+  $("clInterest").value = c ? c.interest : "";
+  $("clNotes").value = c ? c.notes : "";
+  clientStatus = c ? c.status : "procurando";
+  segSet("clStatus",clientStatus);
+  var buys = c ? clientPurchases(c.id) : [];
+  $("clPurchases").innerHTML = buys.length
+    ? '<div class="purchases"><h4>🧾 Compras na AUTOVAR</h4>' + buys.map(function(x){
+        return esc(x.vehicle)+' — '+fmtDate(x.date)+' · <b>'+brl(x.value)+'</b>'+
+          (x.pay ? ' · '+esc(x.pay) : '');
+      }).join("<br>") + '</div>'
+    : '';
+  $("clDeleteWrap").style.display = c ? "flex" : "none";
+  $("clientOverlay").classList.add("on");
+}
+function closeClient(){ $("clientOverlay").classList.remove("on"); }
+$("addClient").addEventListener("click",function(){ openClient(null); });
+$("clCancel").addEventListener("click",closeClient);
+$("clientOverlay").addEventListener("click",function(e){ if(e.target===this) closeClient(); });
+$("clSave").addEventListener("click",function(){
+  var name = $("clName").value.trim();
+  if(!name){ toast("Informe o nome do cliente"); return; }
+  var phone = formatPhone($("clPhone").value);
+  var digits = phone.replace(/\D/g,"");
+  if(digits && digits.length!==10 && digits.length!==11){
+    toast("Confira o telefone: DDD + número"); return;
+  }
+  var email = $("clEmail").value.trim();
+  if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    toast("Confira o e-mail"); return;
+  }
+  var data = {name:name, phone:phone, city:$("clCity").value.trim(),
+    email:email, interest:$("clInterest").value.trim(),
+    notes:$("clNotes").value.trim(), status:clientStatus};
+  if(editingClientId){
+    db.clients = db.clients.map(function(c){
+      return c.id===editingClientId ? Object.assign({},c,data) : c;
+    });
+    /* mantém o nome nas vendas já vinculadas */
+    db.sales.forEach(function(x){ if(x.clientId===editingClientId) x.client=name; });
+    toast("Cliente atualizado ✓");
+  }else{
+    data.id = uid();
+    data.created = new Date().toISOString().slice(0,10);
+    db.clients.unshift(data);
+    toast("Cliente cadastrado ✓");
+  }
+  save(); closeClient(); renderAll();
+});
+$("clDelete").addEventListener("click",function(){
+  var c = clientById(editingClientId);
+  if(!c) return;
+  var buys = clientPurchases(c.id).length;
+  confirmBox("Excluir cliente",
+    "Excluir o cadastro de "+c.name+"?"+
+    (buys ? " As "+buys+(buys===1?" venda vinculada continua":" vendas vinculadas continuam")+" no histórico, só sem o vínculo." : ""),
+    function(){
+      db.clients = db.clients.filter(function(x){return x.id!==editingClientId;});
+      db.sales.forEach(function(x){ if(x.clientId===editingClientId) x.clientId=null; });
+      save(); closeClient(); renderAll(); toast("Cliente excluído");
+    });
+});
+function fillClientSelect(keepId){
+  var opts = '<option value="">— sem cliente —</option>' +
+             '<option value="__novo__">＋ Cadastrar novo cliente…</option>';
+  db.clients.slice().sort(function(a,b){return a.name.localeCompare(b.name);})
+    .forEach(function(c){
+      opts += '<option value="'+esc(c.id)+'"'+(c.id===keepId?" selected":"")+'>'+
+        esc(c.name)+(c.phone?' · '+esc(c.phone):'')+(c.city?' · '+esc(c.city):'')+'</option>';
+    });
+  $("sClientSelect").innerHTML = opts;
+  syncQuickClient();
+}
+function syncQuickClient(){
+  $("quickClient").style.display = $("sClientSelect").value==="__novo__" ? "block" : "none";
+}
+$("sClientSelect").addEventListener("change",syncQuickClient);
 
 function fillVehicleSelect(keepId){
   var opts = '<option value="">— escolher do estoque —</option>';
@@ -697,7 +1025,9 @@ function resetSaleForm(){
   $("sCancelEdit").style.display = "none";
   fillVehicleSelect(null);
   $("sVehicleFree").value=""; $("sValue").value=""; $("sProfit").value="";
-  $("sTrade").value=""; $("sClient").value=""; $("sPay").value="Financiamento";
+  $("sTrade").value=""; $("sPay").value="Financiamento";
+  fillClientSelect(null);
+  $("sClientName").value=""; $("sClientPhone").value="";
   $("sDate").value = new Date().toISOString().slice(0,10);
   saleSeller="Jeison"; segSet("sSeller","Jeison");
   $("lojaHint").style.display="none";
@@ -734,9 +1064,28 @@ $("sSave").addEventListener("click",function(){
     toast("Informe o lucro da venda"); return;
   }
   var date = $("sDate").value || new Date().toISOString().slice(0,10);
+  /* Cliente vinculado: existente, cadastro rápido ou nenhum. */
+  var clientSel = $("sClientSelect").value;
+  var clientId = null, clientName = "", newClient = null;
+  if(clientSel==="__novo__"){
+    clientName = $("sClientName").value.trim();
+    if(!clientName){ toast("Informe o nome do novo cliente"); return; }
+    var qPhone = formatPhone($("sClientPhone").value);
+    var qDigits = qPhone.replace(/\D/g,"");
+    if(qDigits && qDigits.length!==10 && qDigits.length!==11){
+      toast("Confira o telefone do cliente: DDD + número"); return;
+    }
+    newClient = {id:uid(), name:clientName, phone:qPhone, city:"", email:"",
+      interest:"", notes:"", status:"comprou", created:date};
+    clientId = newClient.id;
+  }else if(clientSel){
+    var chosen = clientById(clientSel);
+    if(chosen){ clientId = chosen.id; clientName = chosen.name; }
+  }
   var data = {vehicleId:vid, vehicle:title, seller:saleSeller, date:date,
     value:value, type:saleType, profit:parseMoney($("sProfit").value),
-    pay:$("sPay").value, trade:$("sTrade").value.trim(), client:$("sClient").value.trim()};
+    pay:$("sPay").value, trade:$("sTrade").value.trim(),
+    client:clientName, clientId:clientId};
   if(editingSaleId){
     db.sales = db.sales.map(function(s){
       return s.id===editingSaleId ? Object.assign({},s,data) : s;
@@ -747,6 +1096,12 @@ $("sSave").addEventListener("click",function(){
     toast("Venda registrada! 🎉 Comissão de "+brl(commissionOf(data)));
   }
   if(v && v.status!=="vendido"){ v.status="vendido"; }
+  if(newClient) db.clients.unshift(newClient);
+  if(clientId && !newClient){
+    /* quem comprou sai da lista de procura */
+    var linked = clientById(clientId);
+    if(linked && linked.status==="procurando") linked.status="comprou";
+  }
   save();
   var d = new Date(date+"T12:00:00");
   viewY = d.getFullYear(); viewM = d.getMonth();
@@ -778,7 +1133,9 @@ function renderHistory(){
         '<div class="t">'+esc(s.vehicle)+'</div>' +
         '<span class="who-tag '+(s.seller==="Jeison"?"j":s.seller==="Loja"?"l":"c")+'">'+(s.seller==="Loja"?"🏪 Loja":esc(s.seller))+'</span></div>' +
       '<div class="meta">'+fmtDate(s.date)+' · '+esc(s.pay||"")+
-        (s.client ? ' · Cliente: '+esc(s.client) : '')+
+        (s.client ? '<br>👤 Cliente: <b>'+esc(s.client)+'</b>'+
+          (s.clientId && clientById(s.clientId) && clientById(s.clientId).phone
+            ? ' · '+esc(clientById(s.clientId).phone) : '') : '')+
         (s.trade ? '<br>Troca: '+esc(s.trade) : '')+
         '<br>'+typeLabel(s)+((s.seller!=="Loja" && s.type!=="loja") ? ' (lucro de '+brl(s.profit)+')' : '')+'</div>' +
       '<div class="money"><div class="v">'+brl(s.value)+'</div>' +
@@ -813,7 +1170,17 @@ function editSale(id){
   $("sDate").value = s.date; $("sValue").value = num(s.value);
   $("sProfit").value = s.profit ? num(s.profit) : "";
   $("sPay").value = s.pay || "Financiamento";
-  $("sTrade").value = s.trade||""; $("sClient").value = s.client||"";
+  $("sTrade").value = s.trade||"";
+  if(s.clientId && clientById(s.clientId)){
+    fillClientSelect(s.clientId);
+  }else if(s.client){
+    /* venda antiga, só com nome: oferece cadastrar na hora */
+    fillClientSelect(null);
+    $("sClientSelect").value = "__novo__"; syncQuickClient();
+    $("sClientName").value = s.client;
+  }else{
+    fillClientSelect(null);
+  }
   updatePreview(); showTab("vender");
 }
 function deleteSale(id){
@@ -863,14 +1230,14 @@ $("bkFile").addEventListener("change",function(){
       var d = JSON.parse(r.result);
       if(!d || !Array.isArray(d.vehicles) || !Array.isArray(d.sales)) throw 0;
       confirmBox("Importar backup",
-        "Substituir os dados atuais pelos do arquivo ("+d.vehicles.length+" veículos, "+d.sales.length+" vendas)?",
+        "Substituir os dados atuais pelos do arquivo ("+d.vehicles.length+" veículos, "+d.sales.length+" vendas, "+(Array.isArray(d.clients)?d.clients.length:0)+" clientes)?",
         function(){ db=sanitizeDb(d); save(); resetSaleForm(); renderAll(); toast("Backup importado ✓"); });
     }catch(e){ toast("Arquivo de backup inválido"); }
   };
   r.readAsText(f); this.value="";
 });
 
-function renderAll(){ renderPainel(); renderStock(); renderHistory(); }
+function renderAll(){ renderPainel(); renderInterest(); renderStock(); renderClients(); renderHistory(); }
 resetSaleForm();
 renderAll();
 </script>
