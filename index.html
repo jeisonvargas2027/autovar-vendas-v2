@@ -164,6 +164,12 @@
   .interest-alert .ds{color:#a9c9ae;font-size:12.5px;line-height:1.5;margin-bottom:10px}
   .interest-row{padding:10px 0;border-top:1px solid #1d4023;font-size:14px;line-height:1.55}
   .interest-row:first-of-type{border-top:0}
+  .birthday-alert{background:#1d1602;border:1px solid #57450a;border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .birthday-alert h3{margin:0 0 4px;font-size:15px}
+  .birthday-alert .ds{color:#d8c690;font-size:12.5px;line-height:1.5;margin-bottom:10px}
+  .birthday-row{padding:10px 0;border-top:1px solid #57450a;font-size:14px;line-height:1.55}
+  .birthday-row:first-of-type{border-top:0}
+  .birthday-row .when-b{color:#fbbf24;font-weight:800}
   .purchases{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:16px;font-size:13.5px;line-height:1.7}
   .purchases h4{margin:0 0 6px;font-size:14px}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
@@ -195,6 +201,7 @@
     <div class="loja-strip" id="lojaBox"></div>
     <div class="comm" id="commBox"></div>
     <div id="interestBox"></div>
+    <div id="birthdayBox"></div>
     <div class="card">
       <h2 style="font-size:16px">Últimos 6 meses</h2>
       <p class="sub" style="margin-bottom:0">Total vendido por mês, somando os dois.</p>
@@ -354,6 +361,9 @@
   <input class="inp" id="clCity" placeholder="Ex.: Sapiranga" autocomplete="off">
   <label>E-mail</label>
   <input class="inp" id="clEmail" inputmode="email" placeholder="cliente@email.com" autocomplete="off">
+  <label>Data de aniversário (opcional)</label>
+  <input class="inp" id="clBirthday" type="date">
+  <p class="hint" id="clBirthdayInfo">Quem faz aniversário hoje ou nos próximos 7 dias aparece em destaque no Painel, pra não esquecer de parabenizar. 🎂</p>
   <label>Carro de interesse</label>
   <input class="inp" id="clInterest" placeholder="Ex.: Corolla 2020 automático" autocomplete="off">
   <p class="hint">Se o cliente veio procurando um carro que não temos, anote aqui. Quando um compatível entrar no estoque, o app destaca.</p>
@@ -481,7 +491,9 @@ function sanitizeDb(d){
     if(c.id) clientIdMap[String(c.id)] = cid;
     return {id:cid, name:String(c.name||"Cliente"),
       phone:formatPhone(c.phone||""), city:String(c.city||""),
-      email:String(c.email||""), interest:String(c.interest||""),
+      email:String(c.email||""),
+      birthday:/^\d{4}-\d{2}-\d{2}$/.test(c.birthday) ? c.birthday : "",
+      interest:String(c.interest||""),
       notes:String(c.notes||""),
       status:["procurando","comprou","desistiu"].indexOf(c.status)>-1 ? c.status : "procurando",
       created:/^\d{4}-\d{2}-\d{2}$/.test(c.created) ? c.created : ""};
@@ -800,6 +812,63 @@ $("cDelete").addEventListener("click",function(){
 });
 
 var CL_LABEL = {procurando:"🔎 Procurando", comprou:"✅ Já comprou", desistiu:"Desistiu"};
+/* Aniversário: idade atual, próxima ocorrência e dias até ela. */
+function birthdayParts(iso){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||"")) return null;
+  var p = iso.split("-");
+  return {y:+p[0], m:+p[1], d:+p[2]};
+}
+function ageOf(iso, ref){
+  var b = birthdayParts(iso); if(!b) return null;
+  ref = ref || new Date();
+  var age = ref.getFullYear() - b.y;
+  if(ref.getMonth()+1 < b.m || (ref.getMonth()+1===b.m && ref.getDate() < b.d)) age--;
+  return age;
+}
+function nextBirthday(iso){
+  var b = birthdayParts(iso); if(!b) return null;
+  var today = new Date(); today.setHours(0,0,0,0);
+  function occ(year){
+    var dt = new Date(year, b.m-1, b.d);
+    /* 29/02 em ano sem bissexto: comemora em 28/02 */
+    if(dt.getMonth() !== b.m-1) dt = new Date(year, b.m, 0);
+    dt.setHours(0,0,0,0);
+    return dt;
+  }
+  var next = occ(today.getFullYear());
+  if(next < today) next = occ(today.getFullYear()+1);
+  var days = Math.round((next - today)/86400000);
+  return {date:next, days:days, turning:next.getFullYear()-b.y};
+}
+function birthdayLabel(iso){
+  var b = birthdayParts(iso); if(!b) return "";
+  var nb = nextBirthday(iso);
+  var when = nb.days===0 ? " · 🎉 é hoje!" : nb.days===1 ? " · é amanhã" : "";
+  return "🎂 Aniversário: <b>"+String(b.d).padStart(2,"0")+"/"+String(b.m).padStart(2,"0")+"/"+b.y+
+    "</b> ("+ageOf(iso)+" anos)"+when;
+}
+function renderBirthdays(){
+  var rows = db.clients.map(function(c){
+    var nb = c.birthday ? nextBirthday(c.birthday) : null;
+    return nb && nb.days<=7 ? {c:c, nb:nb} : null;
+  }).filter(Boolean).sort(function(a,b){
+    return a.nb.days-b.nb.days || a.c.name.localeCompare(b.c.name);
+  });
+  if(!rows.length){ $("birthdayBox").innerHTML=""; return; }
+  $("birthdayBox").innerHTML =
+    '<div class="birthday-alert"><h3>🎂 Aniversariantes</h3>' +
+    '<div class="ds">Clientes que fazem aniversário hoje ou nos próximos 7 dias — vale mandar uma mensagem.</div>' +
+    rows.map(function(r){
+      var b = birthdayParts(r.c.birthday);
+      var when = r.nb.days===0 ? "🎉 É hoje!" :
+                 r.nb.days===1 ? "É amanhã" : "Em "+r.nb.days+" dias";
+      return '<div class="birthday-row"><b>'+esc(r.c.name)+'</b>' +
+        (r.c.phone ? ' · '+esc(r.c.phone) : '') +
+        '<br><span class="when-b">'+when+'</span> · '+
+        String(b.d).padStart(2,"0")+"/"+String(b.m).padStart(2,"0")+
+        ' · faz '+r.nb.turning+' anos</div>';
+    }).join("") + '</div>';
+}
 function clientById(id){
   return db.clients.filter(function(c){return c.id===id;})[0] || null;
 }
@@ -872,6 +941,7 @@ function renderClients(){
         (c.phone ? '📞 <b>'+esc(c.phone)+'</b>' : '') +
         (c.city ? (c.phone?' · ':'')+'📍 '+esc(c.city) : '') +
         (c.email ? '<br>✉️ '+esc(c.email) : '') +
+        (c.birthday ? '<br>'+birthdayLabel(c.birthday) : '') +
         (c.interest ? '<br>🚗 Interesse: <b>'+esc(c.interest)+'</b>' : '') +
         (c.notes ? '<br>📝 '+esc(c.notes) : '') +
         (buys.length ? '<br>🧾 Comprou: '+buys.map(function(x){
@@ -915,6 +985,8 @@ function openClient(id){
   $("clPhone").value = c ? formatPhone(c.phone) : "";
   $("clCity").value = c ? c.city : "";
   $("clEmail").value = c ? c.email : "";
+  $("clBirthday").value = c ? (c.birthday||"") : "";
+  updateBirthdayInfo();
   $("clInterest").value = c ? c.interest : "";
   $("clNotes").value = c ? c.notes : "";
   clientStatus = c ? c.status : "procurando";
@@ -929,6 +1001,18 @@ function openClient(id){
   $("clDeleteWrap").style.display = c ? "flex" : "none";
   $("clientOverlay").classList.add("on");
 }
+function updateBirthdayInfo(){
+  var v = $("clBirthday").value;
+  if(v && birthdayParts(v)){
+    var nb = nextBirthday(v);
+    $("clBirthdayInfo").textContent = "🎂 "+ageOf(v)+" anos · próximo aniversário "+
+      (nb.days===0 ? "é hoje!" : nb.days===1 ? "é amanhã" : "em "+nb.days+" dias")+
+      " (faz "+nb.turning+" anos). Aparece em destaque no Painel na semana do aniversário.";
+  }else{
+    $("clBirthdayInfo").textContent = "Quem faz aniversário hoje ou nos próximos 7 dias aparece em destaque no Painel, pra não esquecer de parabenizar. 🎂";
+  }
+}
+$("clBirthday").addEventListener("input",updateBirthdayInfo);
 function closeClient(){ $("clientOverlay").classList.remove("on"); }
 $("addClient").addEventListener("click",function(){ openClient(null); });
 $("clCancel").addEventListener("click",closeClient);
@@ -945,8 +1029,10 @@ $("clSave").addEventListener("click",function(){
   if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
     toast("Confira o e-mail"); return;
   }
+  var birthday = $("clBirthday").value;
+  if(birthday && !birthdayParts(birthday)){ toast("Confira a data de aniversário"); return; }
   var data = {name:name, phone:phone, city:$("clCity").value.trim(),
-    email:email, interest:$("clInterest").value.trim(),
+    email:email, birthday:birthday||"", interest:$("clInterest").value.trim(),
     notes:$("clNotes").value.trim(), status:clientStatus};
   if(editingClientId){
     db.clients = db.clients.map(function(c){
@@ -1075,7 +1161,7 @@ $("sSave").addEventListener("click",function(){
     if(qDigits && qDigits.length!==10 && qDigits.length!==11){
       toast("Confira o telefone do cliente: DDD + número"); return;
     }
-    newClient = {id:uid(), name:clientName, phone:qPhone, city:"", email:"",
+    newClient = {id:uid(), name:clientName, phone:qPhone, city:"", email:"", birthday:"",
       interest:"", notes:"", status:"comprou", created:date};
     clientId = newClient.id;
   }else if(clientSel){
@@ -1237,7 +1323,7 @@ $("bkFile").addEventListener("change",function(){
   r.readAsText(f); this.value="";
 });
 
-function renderAll(){ renderPainel(); renderInterest(); renderStock(); renderClients(); renderHistory(); }
+function renderAll(){ renderPainel(); renderInterest(); renderBirthdays(); renderStock(); renderClients(); renderHistory(); }
 resetSaleForm();
 renderAll();
 </script>
