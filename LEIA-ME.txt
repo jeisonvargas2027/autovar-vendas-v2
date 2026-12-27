@@ -1,0 +1,7 @@
+AUTOVAR Vendas — pacote instalável
+
+1. Publique estes arquivos num endereço https (ex.: arraste o .zip no Netlify Drop).
+2. Abra o endereço no Chrome do celular.
+3. Menu ⋮ > Instalar aplicativo (ou Adicionar à tela inicial).
+
+O estoque inicial é o conferido em 27/12/2026. A atualização do estoque é feita nas conferências do vigia (13h/18h) na versão do Muse; nesta versão instalável, ajuste os carros manualmente quando entrarem/saírem.

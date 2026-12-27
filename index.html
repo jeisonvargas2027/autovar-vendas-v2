@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>AUTOVAR Vendas</title>
+<style>
+  :root{
+    --bg:#0b0b0d; --panel:#161619; --panel2:#1e1e22; --line:#2b2b31;
+    --txt:#f5f5f6; --mut:#a7a7b0; --red:#e10600; --red2:#ff2b1f;
+    --green:#22c55e; --amber:#f5b301; --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;min-height:44px}
+  .wrap{max-width:980px;margin:0 auto;padding:0 14px}
+  header{position:sticky;top:0;z-index:20;background:rgba(11,11,13,.92);backdrop-filter:blur(8px);
+    border-bottom:3px solid var(--red)}
+  .head{display:flex;align-items:center;gap:12px;padding:12px 0 10px}
+  .logo{font-weight:900;font-style:italic;font-size:26px;letter-spacing:.5px;line-height:1}
+  .logo span{color:var(--red2)}
+  .logo small{display:block;font-size:10px;font-style:normal;font-weight:700;letter-spacing:4px;color:var(--mut);margin-top:3px}
+  .head .sp{flex:1}
+  .badge-conf{font-size:11px;font-weight:700;color:#fff;background:var(--red);border-radius:999px;
+    padding:6px 10px;text-align:center;line-height:1.25}
+  section{display:none;padding:16px 0 8px}
+  section.on{display:block}
+  h2{font-size:20px;margin:2px 0 4px}
+  .sub{color:var(--mut);font-size:13px;margin:0 0 14px;line-height:1.45}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .monthnav{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .monthnav button{width:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-size:20px}
+  .monthnav .m{flex:1;text-align:center;font-weight:800;font-size:18px}
+  .monthnav .m::first-letter{text-transform:uppercase}
+  .sellers{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch;margin-bottom:10px}
+  .seller{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;text-align:center}
+  .seller .nm{font-weight:900;font-size:17px}
+  .seller .qtd{font-size:34px;font-weight:900;line-height:1.1}
+  .seller .qtd small{font-size:13px;color:var(--mut);font-weight:600}
+  .seller .val{font-weight:800;color:var(--red2);font-size:16px}
+  .seller .avg{color:var(--mut);font-size:12px;margin-top:2px}
+  .monthtotal{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .monthtotal .tt{font-weight:800;font-size:14px;color:var(--mut)}
+  .monthtotal .vv{font-weight:900;font-size:20px}
+  .comm{background:linear-gradient(135deg,#2a0505,#161619 60%);border:1px solid #5c0d0a;border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .comm h3{margin:0 0 2px;font-size:15px}
+  .comm .when{color:var(--mut);font-size:12px;margin-bottom:12px}
+  .comm .total{font-size:30px;font-weight:900}
+  .comm .total small{font-size:13px;color:var(--mut);font-weight:600}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .split>div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .split .who{font-size:12px;color:var(--mut);font-weight:700}
+  .split .amt{font-size:19px;font-weight:900;color:#4ade80}
+  .split .half{font-size:11px;color:var(--mut)}
+  .breakdown{font-size:12px;color:var(--mut);margin-top:12px;line-height:1.7}
+  .chart{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:18px}
+  .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+  .col .stack{width:100%;max-width:44px;display:flex;flex-direction:column-reverse;border-radius:6px 6px 0 0;overflow:hidden;background:var(--panel2);min-height:3px}
+  .col .sj{background:var(--red)} .col .sc{background:#e8e8ea}
+  .col .cl{font-size:11px;color:var(--mut);text-transform:capitalize}
+  .col .cv{font-size:10px;font-weight:700;color:var(--mut);white-space:nowrap}
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--mut);margin-top:10px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .note{background:#1d1602;border:1px solid #57450a;color:#f3d27a;border-radius:12px;
+    padding:10px 12px;font-size:12.5px;line-height:1.5;margin-bottom:14px}
+  .search{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:13px 14px;font-size:16px;margin-bottom:10px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:9px 14px;
+    font-size:13px;font-weight:700;min-height:40px}
+  .chip.on{background:var(--red);border-color:var(--red);color:#fff}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+  @media(min-width:920px){.grid{grid-template-columns:1fr 1fr 1fr}}
+  .car{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:6px}
+  .car .t{font-weight:800;font-size:15.5px;line-height:1.3}
+  .car .meta{color:var(--mut);font-size:13px}
+  .car .price{font-size:21px;font-weight:900;color:var(--red2)}
+  .st{font-size:11px;font-weight:800;letter-spacing:.6px;padding:4px 9px;border-radius:999px;text-transform:uppercase;white-space:nowrap}
+  .st-disponivel{background:rgba(34,197,94,.15);color:#4ade80}
+  .st-reservado{background:rgba(245,179,1,.15);color:#fbbf24}
+  .st-vendido{background:rgba(225,6,0,.18);color:#ff6b61}
+  .car .row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .car .acts{display:flex;gap:8px;margin-top:8px}
+  .btn{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px 14px;font-weight:800;font-size:14px}
+  .btn.red{background:var(--red);border-color:var(--red);color:#fff}
+  .btn.grow{flex:1}
+  .btn:active{transform:scale(.98)}
+  a.btn{text-decoration:none;text-align:center;display:inline-flex;align-items:center;justify-content:center;color:var(--txt);min-height:44px}
+  .empty{text-align:center;color:var(--mut);padding:34px 16px;border:1px dashed var(--line);border-radius:var(--radius);line-height:1.6}
+  label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:14px 0 6px}
+  label:first-child{margin-top:0}
+  .inp,select.inp,textarea.inp{width:100%;background:var(--panel2);border:1px solid var(--line);
+    border-radius:12px;padding:13px 14px;font-size:16px;min-height:48px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .seg.three{grid-template-columns:1fr 1fr 1fr}
+  .seg button{border:1px solid var(--line);background:var(--panel2);border-radius:12px;font-weight:800;padding:12px 6px;font-size:14px}
+  .seg button.on{background:var(--red);border-color:var(--red);color:#fff}
+  .preview{background:#0e1a10;border:1px solid #1d4023;border-radius:12px;padding:12px 14px;margin-top:16px;font-size:14px;line-height:1.7}
+  .preview b{color:#4ade80}
+  .big{width:100%;padding:16px;font-size:17px;border-radius:14px;margin-top:16px}
+  .hint{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.5}
+  .sale{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+  .sale .t{font-weight:800}
+  .sale .meta{color:var(--mut);font-size:13px;line-height:1.6;margin-top:2px}
+  .sale .money{display:flex;justify-content:space-between;gap:10px;margin-top:8px;flex-wrap:wrap}
+  .sale .v{font-weight:900;font-size:17px}
+  .sale .cm{color:#4ade80;font-weight:800;font-size:14px;text-align:right}
+  .sale .cm small{display:block;color:var(--mut);font-weight:600;font-size:11px}
+  .who-tag{font-size:11px;font-weight:800;background:var(--panel2);border:1px solid var(--line);
+    padding:3px 8px;border-radius:999px;white-space:nowrap}
+  .who-tag.j{color:#ff6b61}.who-tag.c{color:#e8e8ea}.who-tag.l{color:#fbbf24;border-color:#57450a}
+  .loja-strip{background:#1d1602;border:1px solid #57450a;border-radius:var(--radius);
+    padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .loja-strip .ic{font-size:26px;line-height:1}
+  .loja-strip .tt{font-weight:900;font-size:15px}
+  .loja-strip .ds{color:#d8c690;font-size:12.5px;line-height:1.5}
+  .loja-strip .nums{margin-left:auto;text-align:right}
+  .loja-strip .nums .v{font-weight:900;font-size:19px;color:#fbbf24}
+  .loja-strip .nums .cm{color:#4ade80;font-weight:800;font-size:13px}
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(14,14,16,.97);
+    border-top:1px solid var(--line);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  nav .in{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+  nav button{background:none;border:0;color:var(--mut);font-size:12px;font-weight:800;
+    padding:10px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px}
+  nav button .ic{font-size:20px;line-height:1}
+  nav button.on{color:#fff}
+  nav button.on .ic{color:var(--red2)}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;display:none;
+    align-items:flex-end;justify-content:center}
+  .overlay.on{display:flex}
+  .sheet{background:var(--panel);width:100%;max-width:560px;max-height:92vh;overflow:auto;
+    border-radius:20px 20px 0 0;padding:20px 18px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  @media(min-width:640px){.overlay{align-items:center}.sheet{border-radius:20px}}
+  .sheet h3{margin:0 0 6px;font-size:18px}
+  .sheet .acts{display:flex;gap:10px;margin-top:18px}
+  .danger{background:none;border:1px solid #5c0d0a;color:#ff6b61;border-radius:12px;padding:10px 14px;font-weight:800}
+  #toast{position:fixed;left:50%;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translateX(-50%) translateY(20px);background:#fff;color:#111;font-weight:800;font-size:14px;
+    padding:12px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:60;
+    max-width:92vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+  #toast.on{opacity:1;transform:translateX(-50%)}
+  footer{text-align:center;color:var(--mut);font-size:12px;padding:26px 14px 6px;line-height:1.8}
+  .bk{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+  .bk .btn{font-size:13px;padding:9px 14px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
+</style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0a0a0a"></head>
+<body>
+
+<header><div class="wrap head">
+  <div class="logo">AUTO<span>VAR</span><small>AUTOMÓVEIS · VENDAS</small></div>
+  <div class="sp"></div>
+  <div class="badge-conf">Estoque conferido<br>em 27/12/2026</div>
+</div></header>
+
+<main class="wrap">
+
+  <section id="tab-painel" class="on">
+    <div class="monthnav">
+      <button id="mPrev" aria-label="Mês anterior">‹</button>
+      <div class="m" id="mLabel"></div>
+      <button id="mNext" aria-label="Próximo mês">›</button>
+    </div>
+    <h2>Vendas do mês</h2>
+    <p class="sub">Resumo por vendedor, lado a lado.</p>
+    <div class="sellers">
+      <div class="seller" id="cardJeison"></div>
+      <div class="seller" id="cardClaudair"></div>
+    </div>
+    <div class="monthtotal" id="monthTotal"></div>
+    <div class="loja-strip" id="lojaBox"></div>
+    <div class="comm" id="commBox"></div>
+    <div class="card">
+      <h2 style="font-size:16px">Últimos 6 meses</h2>
+      <p class="sub" style="margin-bottom:0">Total vendido por mês, somando os dois.</p>
+      <div class="chart" id="chart"></div>
+      <div class="legend">
+        <span><i style="background:var(--red)"></i>Jeison</span>
+        <span><i style="background:#e8e8ea"></i>Claudair</span>
+      </div>
+    </div>
+    <button class="btn red big" id="goSell">＋ Registrar venda</button>
+  </section>
+
+  <section id="tab-estoque">
+    <h2>Estoque</h2>
+    <p class="sub" id="stockCount"></p>
+    <div class="note">📋 Estoque conferido em <b>27/12/2026</b>. A atualização é feita nas conferências do vigia (13h e 18h) — o app não lê o site da loja sozinho. Carro novo, vendido ou preço alterado: é só editar aqui.</div>
+    <input class="search" id="q" type="search" placeholder="🔎 Buscar modelo, ano…" autocomplete="off">
+    <div class="chips" id="filters">
+      <button class="chip on" data-f="todos">Todos</button>
+      <button class="chip" data-f="disponivel">Disponíveis</button>
+      <button class="chip" data-f="reservado">Reservados</button>
+      <button class="chip" data-f="vendido">Vendidos</button>
+    </div>
+    <div class="grid" id="stockGrid"></div>
+    <button class="btn big" id="addCar">＋ Cadastrar veículo</button>
+  </section>
+
+  <section id="tab-vender">
+    <h2 id="sellTitle">Registrar venda</h2>
+    <p class="sub">A comissão é calculada na hora e dividida <b>50% para cada um</b>, independente de quem vendeu. Venda da loja também entra: escolha <b>Loja</b> em “Quem vendeu” e os <b>1%</b> somam na comissão do mês.</p>
+    <div class="card">
+      <label>Veículo do estoque</label>
+      <select class="inp" id="sVehicle"></select>
+      <label>…ou veículo avulso (se não estiver no estoque)</label>
+      <input class="inp" id="sVehicleFree" placeholder="Ex.: Gol 1.0 2019" autocomplete="off">
+      <label>Quem vendeu</label>
+      <div class="seg three" id="sSeller">
+        <button type="button" data-v="Jeison" class="on">Jeison</button>
+        <button type="button" data-v="Claudair">Claudair</button>
+        <button type="button" data-v="Loja">🏪 Loja</button>
+      </div>
+      <p class="hint" id="lojaHint" style="display:none">Venda da loja: comissão de <b>1% do valor</b>, somada na comissão do mês e dividida 50% para cada um. Não entra no resumo por vendedor.</p>
+      <label>Data da venda</label>
+      <input class="inp" id="sDate" type="date">
+      <label>Valor da venda (R$)</label>
+      <input class="inp" id="sValue" inputmode="decimal" placeholder="Ex.: 85.000" autocomplete="off">
+      <label>Tipo de comissão</label>
+      <div class="seg three" id="sType">
+        <button type="button" data-v="loja" class="on">Loja · 1%</button>
+        <button type="button" data-v="cliente20">Cliente · 20%</button>
+        <button type="button" data-v="cliente40">Cliente · 40%</button>
+      </div>
+      <div id="profitWrap" style="display:none">
+        <label>Lucro da venda (R$)</label>
+        <input class="inp" id="sProfit" inputmode="decimal" placeholder="Ex.: 8.000" autocomplete="off">
+        <p class="hint">Carro de cliente: a comissão é a porcentagem sobre o lucro.</p>
+      </div>
+      <label>Forma de pagamento</label>
+      <select class="inp" id="sPay">
+        <option>Financiamento</option><option>À vista</option>
+        <option>Troca + financiamento</option><option>Troca + volta</option>
+        <option>Cartão</option><option>Outro</option>
+      </select>
+      <label>Troca recebida (se houver)</label>
+      <input class="inp" id="sTrade" placeholder="Ex.: Onix 2017 — R$ 45.000" autocomplete="off">
+      <label>Cliente</label>
+      <input class="inp" id="sClient" placeholder="Nome do cliente" autocomplete="off">
+      <div class="preview" id="sPreview"></div>
+      <button class="btn red big" id="sSave">Salvar venda</button>
+      <button class="btn big" id="sCancelEdit" style="display:none">Cancelar edição</button>
+    </div>
+  </section>
+
+  <section id="tab-historico">
+    <h2>Histórico de vendas</h2>
+    <p class="sub" id="histCount"></p>
+    <div id="histList"></div>
+  </section>
+
+  <footer>
+    AUTOVAR AUTOMÓVEIS · Qualidade, confiança e as melhores negociações!<br>
+    Os dados ficam salvos neste aparelho.
+    <div class="bk">
+      <button class="btn" id="bkExport">⬇ Exportar backup</button>
+      <button class="btn" id="bkImport">⬆ Importar backup</button>
+      <input type="file" id="bkFile" accept="application/json" hidden>
+    </div>
+    <br>Criado por <b>Jeison Vargas</b>
+  </footer>
+</main>
+
+<nav><div class="in">
+  <button data-tab="painel" class="on"><span class="ic">📊</span>Painel</button>
+  <button data-tab="estoque"><span class="ic">🚗</span>Estoque</button>
+  <button data-tab="vender"><span class="ic">💰</span>Vender</button>
+  <button data-tab="historico"><span class="ic">🧾</span>Histórico</button>
+</div></nav>
+
+<div class="overlay" id="carOverlay"><div class="sheet">
+  <h3 id="carTitle">Veículo</h3>
+  <label>Modelo / versão</label>
+  <input class="inp" id="cTitle" placeholder="Ex.: Honda Civic 2.0 LXR Automático" autocomplete="off">
+  <label>Ano</label>
+  <input class="inp" id="cYear" inputmode="numeric" placeholder="Ex.: 2021" autocomplete="off">
+  <label>Km</label>
+  <input class="inp" id="cKm" inputmode="numeric" placeholder="Ex.: 65.000" autocomplete="off">
+  <label>Preço (R$)</label>
+  <input class="inp" id="cPrice" inputmode="decimal" placeholder="Ex.: 92.990" autocomplete="off">
+  <label>Situação</label>
+  <div class="seg three" id="cStatus">
+    <button type="button" data-v="disponivel" class="on">Disponível</button>
+    <button type="button" data-v="reservado">Reservado</button>
+    <button type="button" data-v="vendido">Vendido</button>
+  </div>
+  <label>Link do anúncio (opcional)</label>
+  <input class="inp" id="cUrl" placeholder="https://autovarautomoveis.com.br/…" autocomplete="off">
+  <div class="acts">
+    <button class="btn grow" id="cCancel">Cancelar</button>
+    <button class="btn red grow" id="cSave">Salvar</button>
+  </div>
+  <div class="acts" id="cDeleteWrap" style="display:none">
+    <button class="danger" id="cDelete" style="flex:1">Remover veículo</button>
+  </div>
+</div></div>
+
+<div class="overlay" id="confirmOverlay"><div class="sheet">
+  <h3 id="cfTitle">Confirmar</h3>
+  <p class="sub" id="cfText" style="margin:0"></p>
+  <div class="acts">
+    <button class="btn grow" id="cfNo">Voltar</button>
+    <button class="btn red grow" id="cfYes">Confirmar</button>
+  </div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+var KEY = "autovar-vendas-v1";
+
+/* Estoque inicial — conferido no site em 27/12/2026 (24 carros).
+   Só entra na primeira abertura; depois valem os dados salvos no aparelho. */
+var SEED = [
+ ["Honda Fit 1.5 LX Automático",2015,142000,62990,"https://autovarautomoveis.com.br/estoque/veiculo/48417337/honda_fit_1.5-lx-16v-flex-4p-automatico"],
+ ["Mitsubishi Outlander 2.0 Automático",2016,149000,84990,"https://autovarautomoveis.com.br/estoque/veiculo/62721120/mitsubishi_outlander_2.0-16v-gasolina-4p-automatico"],
+ ["Chevrolet Prisma 1.4 LTZ Automático",2016,123000,59990,"https://autovarautomoveis.com.br/estoque/veiculo/61005997/chevrolet_prisma_1.4-mpfi-ltz-8v-flex-4p-automatico"],
+ ["Ford Ranger 3.2 Limited 4x4 Diesel Automático",2017,160000,129990,"https://autovarautomoveis.com.br/estoque/veiculo/56976773/ford_ranger_3.2-limited-4x4-cd-20v-diesel-4p-automatico"],
+ ["Volkswagen Up 1.0 MPI Manual",2020,96000,58500,"https://autovarautomoveis.com.br/estoque/veiculo/43357530/volkswagen_up_1.0-mpi-total-flex-4p-manual"],
+ ["Renault Duster 2.0 Tech Road Manual",2014,111000,50990,"https://autovarautomoveis.com.br/estoque/veiculo/68319683/renault_duster_2.0-tech-road-4x2-16v-flex-4p-manual"],
+ ["Volkswagen Taos 1.4 250 TSI Highline Automático",2024,41000,148990,"https://autovarautomoveis.com.br/estoque/veiculo/69552154/volkswagen_taos_1.4-250-tsi-total-flex-highline-automatico"],
+ ["Nissan Kicks Play 1.6 Advance Plus Xtronic",2025,25000,114990,"https://autovarautomoveis.com.br/estoque/veiculo/69657378/nissan_kicks-play_1.6-16v-flexstart-advance-plus-xtronic"],
+ ["Chevrolet Onix 1.4 LT Manual",2019,82000,62990,"https://autovarautomoveis.com.br/estoque/veiculo/69744563/chevrolet_onix_1.4-mpfi-lt-8v-flex-4p-manual"],
+ ["Chevrolet Onix 1.4 LTZ Manual",2015,90000,51990,"https://autovarautomoveis.com.br/estoque/veiculo/69933551/chevrolet_onix_1.4-mpfi-ltz-8v-flex-4p-manual"],
+ ["Honda HR-V 1.5 Turbo Touring CVT",2026,36800,169990,"https://autovarautomoveis.com.br/estoque/veiculo/70055714/honda_hr-v_1.5-di-i-vtec-turbo-flex-touring-cvt"],
+ ["Hyundai Creta 1.6 Attitude Automático",2019,97000,79990,"https://autovarautomoveis.com.br/estoque/veiculo/54710256/hyundai_creta_1.6-16v-flex-attitude-automatico"],
+ ["Hyundai i30 1.8 Automático",2016,133000,79990,"https://autovarautomoveis.com.br/estoque/veiculo/43959318/hyundai_i30_1.8-mpi-16v-gasolina-4p-automatico"],
+ ["Hyundai HB20X 1.6 Style Automático",2017,91000,69990,"https://autovarautomoveis.com.br/estoque/veiculo/67576418/hyundai_hb20x_1.6-16v-style-flex-4p-automatico"],
+ ["Chevrolet Onix 1.4 LTZ Automático",2017,108000,63990,"https://autovarautomoveis.com.br/estoque/veiculo/65975731/chevrolet_onix_1.4-mpfi-ltz-8v-flex-4p-automatico"],
+ ["Honda Civic 2.0 LXR Automático",2015,152000,73990,"https://autovarautomoveis.com.br/estoque/veiculo/61458240/honda_civic_2.0-lxr-16v-flex-4p-automatico"],
+ ["Hyundai Creta 1.0 TGDI Limited Automático",2022,61000,104990,"https://autovarautomoveis.com.br/estoque/veiculo/55817606/hyundai_creta_1.0-tgdi-flex-limited-automatico"],
+ ["Hyundai Creta 1.0 TGDI Limited Automático",2022,58000,104990,"https://autovarautomoveis.com.br/estoque/veiculo/41536292/hyundai_creta_1.0-tgdi-flex-limited-automatico"],
+ ["Kia Sportage 2.0 EX Automático",2014,120000,79990,"https://autovarautomoveis.com.br/estoque/veiculo/53174685/kia_sportage_2.0-ex-4x2-16v-flex-4p-automatico"],
+ ["Honda HR-V 1.8 Touring Automático",2018,125000,91990,"https://autovarautomoveis.com.br/estoque/veiculo/64647418/honda_hr-v_1.8-16v-flex-touring-4p-automatico"],
+ ["Volkswagen Nivus 1.0 200 TSI Highline Automático",2021,79000,101990,"https://autovarautomoveis.com.br/estoque/veiculo/70252236/volkswagen_nivus_1.0-200-tsi-total-flex-highline-automatico"],
+ ["Volkswagen Nivus 1.0 200 TSI Comfortline Automático",2021,65000,92990,"https://autovarautomoveis.com.br/estoque/veiculo/68734782/volkswagen_nivus_1.0-200-tsi-total-flex-comfortline-automatico"],
+ ["Toyota Yaris 1.5 XLS Multidrive",2024,60000,104990,"https://autovarautomoveis.com.br/estoque/veiculo/55277222/toyota_yaris_1.5-16v-flex-xls-multidrive"],
+ ["Honda City Hatch 1.5 Touring CVT",2023,57000,104990,"https://autovarautomoveis.com.br/estoque/veiculo/49147730/honda_city_1.5-i-vtec-flex-hatch-touring-cvt"]
+];
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+/* Blindagem: dados vindos de backup importado são validados campo a campo.
+   Status fora da lista vira "disponivel", IDs são regenerados (com remapeamento
+   nas vendas) e só links http/https são aceitos. */
+function sanitizeDb(d){
+  var idMap = {};
+  var vehicles = (Array.isArray(d.vehicles)?d.vehicles:[]).map(function(v){
+    v = v || {};
+    var nid = uid();
+    if(v.id) idMap[String(v.id)] = nid;
+    var url = String(v.url||"");
+    if(!/^https?:\/\//i.test(url)) url = "";
+    return {id:nid, title:String(v.title||"Veículo"), year:parseInt(v.year,10)||"",
+      km:Number(v.km)||0, price:Number(v.price)||0, url:url,
+      status:["disponivel","reservado","vendido"].indexOf(v.status)>-1 ? v.status : "disponivel"};
+  });
+  var sales = (Array.isArray(d.sales)?d.sales:[]).map(function(s){
+    s = s || {};
+    return {id:uid(),
+      vehicleId: (s.vehicleId && idMap[String(s.vehicleId)]) || null,
+      vehicle:String(s.vehicle||"Veículo"),
+      seller: ["Jeison","Claudair","Loja"].indexOf(s.seller)>-1 ? s.seller : "Jeison",
+      date:/^\d{4}-\d{2}-\d{2}$/.test(s.date) ? s.date : "",
+      value:Number(s.value)||0,
+      type:["loja","cliente20","cliente40"].indexOf(s.type)>-1 ? s.type : "loja",
+      profit:Number(s.profit)||0,
+      pay:String(s.pay||""), trade:String(s.trade||""), client:String(s.client||"")};
+  });
+  return {vehicles:vehicles, sales:sales};
+}
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw){ var d = JSON.parse(raw);
+      if(d && Array.isArray(d.vehicles) && Array.isArray(d.sales)) return sanitizeDb(d); }
+  }catch(e){}
+  return {
+    vehicles: SEED.map(function(s){
+      return {id:uid(), title:s[0], year:s[1], km:s[2], price:s[3], url:s[4], status:"disponivel"};
+    }),
+    sales: []
+  };
+}
+var db = load();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){} }
+save();
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function brl(v){ return (Number(v)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL",
+  minimumFractionDigits:(Math.round(v*100)%100===0?0:2)}); }
+function num(v){ return (Number(v)||0).toLocaleString("pt-BR"); }
+function parseMoney(s){
+  if(typeof s==="number") return s;
+  s = String(s||"").replace(/[^\d.,-]/g,"").trim();
+  if(!s) return 0;
+  if(s.indexOf(",")>-1) s = s.replace(/\./g,"").replace(",",".");
+  else if(/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g,"");
+  var n = parseFloat(s); return isNaN(n)?0:n;
+}
+var MONTHS = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+function monthKey(y,m){ return y+"-"+String(m+1).padStart(2,"0"); }
+function saleMonth(s){ return String(s.date||"").slice(0,7); }
+function commissionOf(s){
+  /* Venda da loja: sempre 1% do valor, entra na soma e divide 50/50. */
+  if(s.seller==="Loja") return (Number(s.value)||0)*0.01;
+  if(s.type==="cliente20") return (Number(s.profit)||0)*0.20;
+  if(s.type==="cliente40") return (Number(s.profit)||0)*0.40;
+  return (Number(s.value)||0)*0.01;
+}
+function typeLabel(s){
+  if(s.seller==="Loja") return "Venda da loja · 1% da venda";
+  if(s.type==="cliente20") return "Carro de cliente · 20% do lucro";
+  if(s.type==="cliente40") return "Carro de cliente · 40% do lucro";
+  return "Carro da loja · 1% da venda";
+}
+var toastT=null;
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("on");
+  clearTimeout(toastT); toastT=setTimeout(function(){t.classList.remove("on");},2600);
+}
+
+var now = new Date();
+var viewY = now.getFullYear(), viewM = now.getMonth();
+var stockFilter = "todos";
+var editingSaleId = null, editingCarId = null;
+var saleSeller = "Jeison", saleType = "loja", carStatus = "disponivel";
+
+function showTab(name){
+  ["painel","estoque","vender","historico"].forEach(function(n){
+    $("tab-"+n).classList.toggle("on", n===name);
+  });
+  document.querySelectorAll("nav button").forEach(function(b){
+    b.classList.toggle("on", b.dataset.tab===name);
+  });
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("nav button").forEach(function(b){
+  b.addEventListener("click",function(){ showTab(b.dataset.tab); });
+});
+$("goSell").addEventListener("click",function(){ showTab("vender"); });
+
+function segWire(id, cb){
+  $(id).querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click",function(){
+      $(id).querySelectorAll("button").forEach(function(x){x.classList.remove("on");});
+      b.classList.add("on"); cb(b.dataset.v);
+    });
+  });
+}
+function segSet(id, val){
+  $(id).querySelectorAll("button").forEach(function(x){
+    x.classList.toggle("on", x.dataset.v===val);
+  });
+}
+segWire("sSeller",function(v){
+  saleSeller=v;
+  var isLoja = v==="Loja";
+  $("lojaHint").style.display = isLoja ? "block" : "none";
+  if(isLoja){
+    /* Venda da loja é sempre 1% do valor — sem lucro de cliente. */
+    saleType="loja"; segSet("sType","loja");
+    $("profitWrap").style.display="none";
+  }
+  updatePreview();
+});
+segWire("sType",function(v){
+  if(saleSeller==="Loja" && v!=="loja"){
+    segSet("sType","loja"); saleType="loja";
+    $("profitWrap").style.display="none";
+    toast("Venda da loja é sempre 1% do valor 🏪");
+    updatePreview(); return;
+  }
+  saleType=v;
+  $("profitWrap").style.display = (v==="loja") ? "none" : "block";
+  updatePreview();
+});
+segWire("cStatus",function(v){ carStatus=v; });
+
+function monthSales(y,m){
+  var k = monthKey(y,m);
+  return db.sales.filter(function(s){ return saleMonth(s)===k; });
+}
+function sellerStats(list, name){
+  var mine = list.filter(function(s){ return s.seller===name; });
+  var total = mine.reduce(function(a,s){ return a+(Number(s.value)||0); },0);
+  return {qtd:mine.length, total:total, avg: mine.length? total/mine.length : 0};
+}
+function sellerCard(el, name, st){
+  el.innerHTML =
+    '<div class="nm">'+name+'</div>' +
+    '<div class="qtd">'+st.qtd+' <small>'+(st.qtd===1?"carro":"carros")+'</small></div>' +
+    '<div class="val">'+brl(st.total)+'</div>' +
+    '<div class="avg">'+(st.qtd? "média de "+brl(st.avg) : "nenhuma venda no mês")+'</div>';
+}
+function renderPainel(){
+  $("mLabel").textContent = MONTHS[viewM]+" de "+viewY;
+  var list = monthSales(viewY,viewM);
+  var j = sellerStats(list,"Jeison"), c = sellerStats(list,"Claudair");
+  sellerCard($("cardJeison"),"Jeison",j);
+  sellerCard($("cardClaudair"),"Claudair",c);
+  var tot = j.total+c.total, totQtd = j.qtd+c.qtd;
+  $("monthTotal").innerHTML =
+    '<span class="tt">Total vendido no mês ('+totQtd+(totQtd===1?" carro":" carros")+')</span>' +
+    '<span class="vv">'+brl(tot)+'</span>';
+
+  /* Vendas da loja: fora do resumo por vendedor, dentro da comissão (1%, dividido 50/50). */
+  var lojaSales = list.filter(function(s){ return s.seller==="Loja"; });
+  var lojaTotal = lojaSales.reduce(function(a,s){ return a+(Number(s.value)||0); },0);
+  var lojaComm = lojaSales.reduce(function(a,s){ return a+commissionOf(s); },0);
+  $("lojaBox").innerHTML =
+    '<div class="ic">🏪</div>' +
+    '<div><div class="tt">Vendas da loja no mês</div>' +
+    '<div class="ds">' + (lojaSales.length
+      ? lojaSales.length+(lojaSales.length===1?" venda":" vendas")+' · 1% entra na comissão abaixo, dividido 50/50'
+      : 'Nenhuma neste mês. Ao registrar, escolha “Loja” em Quem vendeu — os 1% somam na comissão.') +
+    '</div></div>' +
+    (lojaSales.length
+      ? '<div class="nums"><div class="v">'+brl(lojaTotal)+'</div>' +
+        '<div class="cm">comissão de '+brl(lojaComm)+' ('+brl(lojaComm/2)+' p/ cada um)</div></div>'
+      : '');
+
+  var commTotal = list.reduce(function(a,s){ return a+commissionOf(s); },0);
+  var lojaCarros = list.filter(function(s){return s.type==="loja" && s.seller!=="Loja";})
+                 .reduce(function(a,s){return a+commissionOf(s);},0);
+  var cli = commTotal - lojaCarros - lojaComm;
+  var ny = viewM===11 ? viewY+1 : viewY, nm = viewM===11 ? 0 : viewM+1;
+  $("commBox").innerHTML =
+    '<h3>💰 Comissão do mês</h3>' +
+    '<div class="when">A receber em <b>'+MONTHS[nm]+' de '+ny+'</b> · dividida 50% para cada um</div>' +
+    '<div class="total">'+brl(commTotal)+' <small>no total ('+list.length+(list.length===1?" venda":" vendas")+')</small></div>' +
+    '<div class="split">' +
+      '<div><div class="who">JEISON RECEBE</div><div class="amt">'+brl(commTotal/2)+'</div><div class="half">50% da comissão</div></div>' +
+      '<div><div class="who">CLAUDAIR RECEBE</div><div class="amt">'+brl(commTotal/2)+'</div><div class="half">50% da comissão</div></div>' +
+    '</div>' +
+    (list.length ? '<div class="breakdown">' +
+      (lojaComm>0 ? '🏪 Vendas da loja (1%): <b>'+brl(lojaComm)+'</b> · ' : '') +
+      'Carros da loja vendidos por vocês (1%): <b>'+brl(lojaCarros)+'</b>' +
+      (cli>0 ? ' · Carros de cliente: <b>'+brl(cli)+'</b>' : '') + '</div>' : '');
+
+  var months=[];
+  for(var i=5;i>=0;i--){
+    var d = new Date(viewY, viewM-i, 1);
+    var l = monthSales(d.getFullYear(), d.getMonth());
+    months.push({label:MONTHS[d.getMonth()].slice(0,3),
+      j:sellerStats(l,"Jeison").total, c:sellerStats(l,"Claudair").total});
+  }
+  var max = Math.max.apply(null, months.map(function(m){return m.j+m.c;}).concat([1]));
+  $("chart").innerHTML = months.map(function(m){
+    var h = Math.round((m.j+m.c)/max*104);
+    var hj = (m.j+m.c)? Math.round(m.j/(m.j+m.c)*h) : 0;
+    var hc = h-hj;
+    var short = (m.j+m.c)>=1000 ? "R$ "+Math.round((m.j+m.c)/1000)+" mil" : "";
+    return '<div class="col"><div class="cv">'+short+'</div>' +
+      '<div class="stack" style="height:'+Math.max(h,3)+'px">' +
+      '<div class="sj" style="height:'+hj+'px"></div><div class="sc" style="height:'+hc+'px"></div></div>' +
+      '<div class="cl">'+m.label+'</div></div>';
+  }).join("");
+}
+$("mPrev").addEventListener("click",function(){
+  viewM--; if(viewM<0){viewM=11;viewY--;} renderPainel();
+});
+$("mNext").addEventListener("click",function(){
+  viewM++; if(viewM>11){viewM=0;viewY++;} renderPainel();
+});
+
+var ST_LABEL = {disponivel:"Disponível", reservado:"Reservado", vendido:"Vendido"};
+function renderStock(){
+  var q = $("q").value.trim().toLowerCase();
+  var counts = {disponivel:0,reservado:0,vendido:0};
+  db.vehicles.forEach(function(v){ counts[v.status]=(counts[v.status]||0)+1; });
+  $("stockCount").textContent = db.vehicles.length+" veículos · "+
+    counts.disponivel+" disponíveis · "+counts.reservado+" reservados · "+counts.vendido+" vendidos";
+  var list = db.vehicles.filter(function(v){
+    if(stockFilter!=="todos" && v.status!==stockFilter) return false;
+    if(q && (v.title+" "+v.year).toLowerCase().indexOf(q)===-1) return false;
+    return true;
+  }).sort(function(a,b){
+    var ord={disponivel:0,reservado:1,vendido:2};
+    return ord[a.status]-ord[b.status] || b.price-a.price;
+  });
+  if(!list.length){
+    $("stockGrid").innerHTML = '<div class="empty" style="grid-column:1/-1">Nenhum veículo aqui.<br>Busque outro modelo ou cadastre um novo.</div>';
+    return;
+  }
+  $("stockGrid").innerHTML = list.map(function(v){
+    return '<div class="car">' +
+      '<div class="row"><div class="t">'+esc(v.title)+'</div>' +
+      '<span class="st st-'+v.status+'">'+ST_LABEL[v.status]+'</span></div>' +
+      '<div class="meta">'+esc(v.year)+' · '+num(v.km)+' km</div>' +
+      '<div class="price">'+brl(v.price)+'</div>' +
+      '<div class="acts">' +
+        (v.status!=="vendido" ? '<button class="btn red grow" data-sell="'+esc(v.id)+'">Vender</button>' : '') +
+        '<button class="btn grow" data-edit="'+esc(v.id)+'">Editar</button>' +
+        (v.url ? '<a class="btn grow" href="'+esc(v.url)+'" target="_blank" rel="noopener">Anúncio ↗</a>' : '') +
+      '</div></div>';
+  }).join("");
+  $("stockGrid").querySelectorAll("[data-sell]").forEach(function(b){
+    b.addEventListener("click",function(){ startSaleFor(b.dataset.sell); });
+  });
+  $("stockGrid").querySelectorAll("[data-edit]").forEach(function(b){
+    b.addEventListener("click",function(){ openCar(b.dataset.edit); });
+  });
+}
+$("q").addEventListener("input",renderStock);
+$("filters").querySelectorAll(".chip").forEach(function(ch){
+  ch.addEventListener("click",function(){
+    $("filters").querySelectorAll(".chip").forEach(function(x){x.classList.remove("on");});
+    ch.classList.add("on"); stockFilter=ch.dataset.f; renderStock();
+  });
+});
+
+function openCar(id){
+  editingCarId = id || null;
+  var v = id ? db.vehicles.filter(function(x){return x.id===id;})[0] : null;
+  $("carTitle").textContent = v ? "Editar veículo" : "Cadastrar veículo";
+  $("cTitle").value = v ? v.title : "";
+  $("cYear").value = v ? v.year : "";
+  $("cKm").value = v ? num(v.km) : "";
+  $("cPrice").value = v ? num(v.price) : "";
+  $("cUrl").value = v ? (v.url||"") : "";
+  carStatus = v ? v.status : "disponivel";
+  segSet("cStatus",carStatus);
+  $("cDeleteWrap").style.display = v ? "flex" : "none";
+  $("carOverlay").classList.add("on");
+}
+function closeCar(){ $("carOverlay").classList.remove("on"); }
+$("addCar").addEventListener("click",function(){ openCar(null); });
+$("cCancel").addEventListener("click",closeCar);
+$("carOverlay").addEventListener("click",function(e){ if(e.target===this) closeCar(); });
+$("cSave").addEventListener("click",function(){
+  var title = $("cTitle").value.trim();
+  if(!title){ toast("Informe o modelo do veículo"); return; }
+  var data = {title:title, year:parseInt($("cYear").value,10)||"",
+    km:parseMoney($("cKm").value), price:parseMoney($("cPrice").value),
+    url:$("cUrl").value.trim(), status:carStatus};
+  if(editingCarId){
+    db.vehicles = db.vehicles.map(function(v){
+      return v.id===editingCarId ? Object.assign({},v,data) : v;
+    });
+    toast("Veículo atualizado ✓");
+  }else{
+    data.id = uid(); db.vehicles.unshift(data);
+    toast("Veículo cadastrado ✓");
+  }
+  save(); closeCar(); renderAll();
+});
+$("cDelete").addEventListener("click",function(){
+  var v = db.vehicles.filter(function(x){return x.id===editingCarId;})[0];
+  if(!v) return;
+  confirmBox("Remover veículo","Remover “"+v.title+"” do estoque? As vendas já registradas não são apagadas.",function(){
+    db.vehicles = db.vehicles.filter(function(x){return x.id!==editingCarId;});
+    save(); closeCar(); renderAll(); toast("Veículo removido");
+  });
+});
+
+function fillVehicleSelect(keepId){
+  var opts = '<option value="">— escolher do estoque —</option>';
+  db.vehicles.filter(function(v){return v.status!=="vendido" || v.id===keepId;})
+    .sort(function(a,b){return a.title.localeCompare(b.title);})
+    .forEach(function(v){
+      opts += '<option value="'+esc(v.id)+'" data-price="'+(Number(v.price)||0)+'"'+(v.id===keepId?" selected":"")+'>'+
+        esc(v.title)+' · '+esc(v.year)+' · '+brl(v.price)+'</option>';
+    });
+  $("sVehicle").innerHTML = opts;
+}
+$("sVehicle").addEventListener("change",function(){
+  var sel = this.options[this.selectedIndex];
+  if(sel && sel.dataset.price && !$("sValue").value){
+    $("sValue").value = num(Number(sel.dataset.price));
+  }
+  updatePreview();
+});
+function startSaleFor(vehicleId){
+  resetSaleForm();
+  fillVehicleSelect(vehicleId);
+  $("sVehicle").value = vehicleId;
+  var v = db.vehicles.filter(function(x){return x.id===vehicleId;})[0];
+  if(v) $("sValue").value = num(v.price);
+  updatePreview();
+  showTab("vender");
+}
+function resetSaleForm(){
+  editingSaleId = null;
+  $("sellTitle").textContent = "Registrar venda";
+  $("sSave").textContent = "Salvar venda";
+  $("sCancelEdit").style.display = "none";
+  fillVehicleSelect(null);
+  $("sVehicleFree").value=""; $("sValue").value=""; $("sProfit").value="";
+  $("sTrade").value=""; $("sClient").value=""; $("sPay").value="Financiamento";
+  $("sDate").value = new Date().toISOString().slice(0,10);
+  saleSeller="Jeison"; segSet("sSeller","Jeison");
+  $("lojaHint").style.display="none";
+  saleType="loja"; segSet("sType","loja"); $("profitWrap").style.display="none";
+  updatePreview();
+}
+function draftSale(){
+  return {seller:saleSeller, type:saleType,
+    value:parseMoney($("sValue").value), profit:parseMoney($("sProfit").value)};
+}
+function updatePreview(){
+  var d = draftSale(), comm = commissionOf(d);
+  var base = saleSeller==="Loja"
+    ? "1% da venda da loja de "+brl(d.value)
+    : saleType==="loja"
+    ? "1% de "+brl(d.value)
+    : (saleType==="cliente20"?"20%":"40%")+" do lucro de "+brl(d.profit);
+  $("sPreview").innerHTML = comm>0
+    ? "Comissão ("+base+"): <b>"+brl(comm)+"</b><br>Jeison recebe <b>"+brl(comm/2)+"</b> · Claudair recebe <b>"+brl(comm/2)+"</b>" +
+      (saleSeller==="Loja" ? "<br>Entra na soma da comissão do mês, fora do resumo por vendedor." : "")
+    : "Informe o "+(saleType==="loja"?"valor da venda":"lucro")+" para ver a comissão.";
+}
+["sValue","sProfit"].forEach(function(id){ $(id).addEventListener("input",updatePreview); });
+$("sCancelEdit").addEventListener("click",function(){ resetSaleForm(); showTab("historico"); });
+$("sSave").addEventListener("click",function(){
+  var vid = $("sVehicle").value || null;
+  var v = vid ? db.vehicles.filter(function(x){return x.id===vid;})[0] : null;
+  var title = $("sVehicleFree").value.trim() || (v ? v.title+" "+v.year : "");
+  if(!title){ toast("Escolha o veículo ou digite o modelo"); return; }
+  var value = parseMoney($("sValue").value);
+  if(value<=0){ toast("Informe o valor da venda"); return; }
+  if(saleSeller==="Loja") saleType="loja";
+  if(saleType!=="loja" && parseMoney($("sProfit").value)<=0){
+    toast("Informe o lucro da venda"); return;
+  }
+  var date = $("sDate").value || new Date().toISOString().slice(0,10);
+  var data = {vehicleId:vid, vehicle:title, seller:saleSeller, date:date,
+    value:value, type:saleType, profit:parseMoney($("sProfit").value),
+    pay:$("sPay").value, trade:$("sTrade").value.trim(), client:$("sClient").value.trim()};
+  if(editingSaleId){
+    db.sales = db.sales.map(function(s){
+      return s.id===editingSaleId ? Object.assign({},s,data) : s;
+    });
+    toast("Venda atualizada ✓");
+  }else{
+    data.id = uid(); db.sales.push(data);
+    toast("Venda registrada! 🎉 Comissão de "+brl(commissionOf(data)));
+  }
+  if(v && v.status!=="vendido"){ v.status="vendido"; }
+  save();
+  var d = new Date(date+"T12:00:00");
+  viewY = d.getFullYear(); viewM = d.getMonth();
+  resetSaleForm(); renderAll(); showTab("painel");
+});
+
+function fmtDate(iso){
+  if(!iso) return "";
+  var p = iso.split("-");
+  return p[2]+"/"+p[1]+"/"+p[0];
+}
+function renderHistory(){
+  var list = db.sales.slice().sort(function(a,b){
+    return String(b.date).localeCompare(String(a.date));
+  });
+  var totalComm = list.reduce(function(a,s){return a+commissionOf(s);},0);
+  $("histCount").textContent = list.length
+    ? list.length+(list.length===1?" venda registrada":" vendas registradas")+
+      " · comissão total de "+brl(totalComm)+" ("+brl(totalComm/2)+" para cada um)"
+    : "";
+  if(!list.length){
+    $("histList").innerHTML = '<div class="empty">Nenhuma venda registrada ainda.<br>Toque em <b>Vender</b> aqui embaixo para lançar a primeira. 🚗</div>';
+    return;
+  }
+  $("histList").innerHTML = list.map(function(s){
+    var comm = commissionOf(s);
+    return '<div class="sale">' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">' +
+        '<div class="t">'+esc(s.vehicle)+'</div>' +
+        '<span class="who-tag '+(s.seller==="Jeison"?"j":s.seller==="Loja"?"l":"c")+'">'+(s.seller==="Loja"?"🏪 Loja":esc(s.seller))+'</span></div>' +
+      '<div class="meta">'+fmtDate(s.date)+' · '+esc(s.pay||"")+
+        (s.client ? ' · Cliente: '+esc(s.client) : '')+
+        (s.trade ? '<br>Troca: '+esc(s.trade) : '')+
+        '<br>'+typeLabel(s)+((s.seller!=="Loja" && s.type!=="loja") ? ' (lucro de '+brl(s.profit)+')' : '')+'</div>' +
+      '<div class="money"><div class="v">'+brl(s.value)+'</div>' +
+        '<div class="cm">Comissão '+brl(comm)+'<small>'+brl(comm/2)+' para cada um</small></div></div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px">' +
+        '<button class="btn grow" data-esale="'+esc(s.id)+'">Editar</button>' +
+        '<button class="danger" data-dsale="'+esc(s.id)+'" style="flex:1">Excluir</button>' +
+      '</div></div>';
+  }).join("");
+  $("histList").querySelectorAll("[data-esale]").forEach(function(b){
+    b.addEventListener("click",function(){ editSale(b.dataset.esale); });
+  });
+  $("histList").querySelectorAll("[data-dsale]").forEach(function(b){
+    b.addEventListener("click",function(){ deleteSale(b.dataset.dsale); });
+  });
+}
+function editSale(id){
+  var s = db.sales.filter(function(x){return x.id===id;})[0];
+  if(!s) return;
+  resetSaleForm();
+  editingSaleId = id;
+  $("sellTitle").textContent = "Editar venda";
+  $("sSave").textContent = "Salvar alterações";
+  $("sCancelEdit").style.display = "block";
+  fillVehicleSelect(s.vehicleId);
+  if(s.vehicleId) $("sVehicle").value = s.vehicleId;
+  else $("sVehicleFree").value = s.vehicle;
+  saleSeller = s.seller; segSet("sSeller",s.seller);
+  $("lojaHint").style.display = s.seller==="Loja" ? "block" : "none";
+  saleType = s.seller==="Loja" ? "loja" : s.type; segSet("sType",saleType);
+  $("profitWrap").style.display = saleType==="loja" ? "none" : "block";
+  $("sDate").value = s.date; $("sValue").value = num(s.value);
+  $("sProfit").value = s.profit ? num(s.profit) : "";
+  $("sPay").value = s.pay || "Financiamento";
+  $("sTrade").value = s.trade||""; $("sClient").value = s.client||"";
+  updatePreview(); showTab("vender");
+}
+function deleteSale(id){
+  var s = db.sales.filter(function(x){return x.id===id;})[0];
+  if(!s) return;
+  confirmBox("Excluir venda",
+    "Excluir a venda do "+s.vehicle+" ("+brl(s.value)+")? A comissão sai da soma do mês"+
+    (s.vehicleId ? " e o carro volta para “disponível” no estoque." : "."),
+    function(){
+      db.sales = db.sales.filter(function(x){return x.id!==id;});
+      if(s.vehicleId){
+        db.vehicles.forEach(function(v){
+          if(v.id===s.vehicleId && v.status==="vendido") v.status="disponivel";
+        });
+      }
+      save(); renderAll(); toast("Venda excluída");
+    });
+}
+
+var cfCb = null;
+function confirmBox(title, text, cb){
+  $("cfTitle").textContent = title; $("cfText").textContent = text; cfCb = cb;
+  $("confirmOverlay").classList.add("on");
+}
+$("cfNo").addEventListener("click",function(){ $("confirmOverlay").classList.remove("on"); });
+$("confirmOverlay").addEventListener("click",function(e){ if(e.target===this) this.classList.remove("on"); });
+$("cfYes").addEventListener("click",function(){
+  $("confirmOverlay").classList.remove("on");
+  if(cfCb) cfCb(); cfCb=null;
+});
+
+$("bkExport").addEventListener("click",function(){
+  var blob = new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "autovar-vendas-backup.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); },2000);
+  toast("Backup exportado ✓");
+});
+$("bkImport").addEventListener("click",function(){ $("bkFile").click(); });
+$("bkFile").addEventListener("change",function(){
+  var f = this.files[0]; if(!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    try{
+      var d = JSON.parse(r.result);
+      if(!d || !Array.isArray(d.vehicles) || !Array.isArray(d.sales)) throw 0;
+      confirmBox("Importar backup",
+        "Substituir os dados atuais pelos do arquivo ("+d.vehicles.length+" veículos, "+d.sales.length+" vendas)?",
+        function(){ db=sanitizeDb(d); save(); resetSaleForm(); renderAll(); toast("Backup importado ✓"); });
+    }catch(e){ toast("Arquivo de backup inválido"); }
+  };
+  r.readAsText(f); this.value="";
+});
+
+function renderAll(){ renderPainel(); renderStock(); renderHistory(); }
+resetSaleForm();
+renderAll();
+</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js')}</script></body>
+</html>
