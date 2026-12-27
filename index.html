@@ -170,6 +170,16 @@
   .birthday-row{padding:10px 0;border-top:1px solid #57450a;font-size:14px;line-height:1.55}
   .birthday-row:first-of-type{border-top:0}
   .birthday-row .when-b{color:#fbbf24;font-weight:800}
+  .birthday-today{background:linear-gradient(135deg,#3a2a02,#1d1602);border:2px solid var(--amber);
+    border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:0 0 0 1px rgba(245,179,1,.15)}
+  .birthday-today h3{margin:0 0 4px;font-size:17px}
+  .birthday-today .ds{color:#f3d27a;font-size:12.5px;line-height:1.5;margin-bottom:8px}
+  .birthday-today-row{padding:12px 0 2px;border-top:1px solid #57450a;font-size:15px;line-height:1.55}
+  .birthday-today-row:first-of-type{border-top:0}
+  .birthday-today-row .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .birthday-today-row .acts .btn{flex:1;min-width:150px}
+  .version{display:inline-block;margin-top:10px;border:1px solid var(--line);background:var(--panel);
+    border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;color:var(--txt)}
   .purchases{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:16px;font-size:13.5px;line-height:1.7}
   .purchases h4{margin:0 0 6px;font-size:14px}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
@@ -186,6 +196,7 @@
 <main class="wrap">
 
   <section id="tab-painel" class="on">
+    <div id="birthdayToday"></div>
     <div class="monthnav">
       <button id="mPrev" aria-label="Mês anterior">‹</button>
       <div class="m" id="mLabel"></div>
@@ -287,7 +298,7 @@
       <div id="quickClient" style="display:none">
         <label>Nome do novo cliente</label>
         <input class="inp" id="sClientName" placeholder="Nome completo" autocomplete="off">
-        <label>Telefone / WhatsApp</label>
+        <label>Telefone</label>
         <input class="inp" id="sClientPhone" inputmode="tel" placeholder="(51) 99999-9999" autocomplete="off">
         <p class="hint">Ele fica cadastrado na aba Clientes, vinculado a esta venda. Cidade e e-mail dá para completar depois.</p>
       </div>
@@ -311,6 +322,7 @@
       <button class="btn" id="bkImport">⬆ Importar backup</button>
       <input type="file" id="bkFile" accept="application/json" hidden>
     </div>
+    <span class="version">Versão 27/12 — clientes + aniversário + lembrete no dia</span>
     <br>Criado por <b>Jeison Vargas</b>
   </footer>
 </main>
@@ -355,7 +367,7 @@
   <p class="sub" id="clientCreated" style="margin-bottom:0"></p>
   <label>Nome</label>
   <input class="inp" id="clName" placeholder="Nome completo" autocomplete="off">
-  <label>Telefone / WhatsApp</label>
+  <label>Telefone</label>
   <input class="inp" id="clPhone" inputmode="tel" placeholder="(51) 99999-9999" autocomplete="off">
   <label>Cidade</label>
   <input class="inp" id="clCity" placeholder="Ex.: Sapiranga" autocomplete="off">
@@ -847,7 +859,53 @@ function birthdayLabel(iso){
   return "🎂 Aniversário: <b>"+String(b.d).padStart(2,"0")+"/"+String(b.m).padStart(2,"0")+"/"+b.y+
     "</b> ("+ageOf(iso)+" anos)"+when;
 }
+var BIRTHDAY_DISMISS_KEY = "autovar-aniversario-lembrete-v1";
+function birthdayDismissals(){
+  try{
+    var d = JSON.parse(localStorage.getItem(BIRTHDAY_DISMISS_KEY) || "{}");
+    return d && typeof d === "object" && !Array.isArray(d) ? d : {};
+  }catch(e){ return {}; }
+}
+function birthdayReminderKey(c){
+  /* Nome + data + telefone: continua valendo mesmo se o cadastro for reimportado. */
+  return normText(c.name)+"|"+c.birthday+"|"+String(c.phone||"").replace(/\D/g,"");
+}
+function todayIso(){
+  var d = new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function renderBirthdayToday(){
+  var dismissed = birthdayDismissals();
+  var today = todayIso();
+  var rows = db.clients.map(function(c){
+    var nb = c.birthday ? nextBirthday(c.birthday) : null;
+    return nb && nb.days===0 && dismissed[birthdayReminderKey(c)]!==today
+      ? {c:c, nb:nb} : null;
+  }).filter(Boolean).sort(function(a,b){ return a.c.name.localeCompare(b.c.name); });
+  if(!rows.length){ $("birthdayToday").innerHTML=""; return; }
+  $("birthdayToday").innerHTML =
+    '<div class="birthday-today" role="alert"><h3>🎂 Lembrete de aniversário</h3>' +
+    '<div class="ds">Não deixe passar: parabenize hoje. O aviso some depois que você confirmar.</div>' +
+    rows.map(function(r){
+      return '<div class="birthday-today-row">🎉 <b>Hoje é aniversário de '+esc(r.c.name)+'</b>' +
+        (r.c.phone ? ' — '+esc(r.c.phone) : '') +
+        ' — faz '+r.nb.turning+' anos' +
+        '<div class="acts">'+
+        '<button class="btn red" data-birthday-ok="'+esc(birthdayReminderKey(r.c))+'">OK, já parabenizei</button>' +
+        '</div></div>';
+    }).join("") + '</div>';
+  $("birthdayToday").querySelectorAll("[data-birthday-ok]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var d = birthdayDismissals();
+      d[b.dataset.birthdayOk] = todayIso();
+      try{ localStorage.setItem(BIRTHDAY_DISMISS_KEY, JSON.stringify(d)); }catch(e){}
+      renderBirthdayToday();
+      toast("Aniversário confirmado ✓");
+    });
+  });
+}
 function renderBirthdays(){
+  renderBirthdayToday();
   var rows = db.clients.map(function(c){
     var nb = c.birthday ? nextBirthday(c.birthday) : null;
     return nb && nb.days<=7 ? {c:c, nb:nb} : null;
